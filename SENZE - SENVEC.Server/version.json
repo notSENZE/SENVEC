@@ -1,0 +1,9 @@
+{
+  "releases": [
+    {
+      "version": "1.0.0",
+      "sptVersion": ">=4.1.6 <4.3.0",
+      "downloadUrl": "https://github.com/notSENZE/SENVEC/releases/latest"
+    }
+  ]
+}

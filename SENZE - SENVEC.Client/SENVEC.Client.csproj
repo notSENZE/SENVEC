@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net471</TargetFramework>
+    <RootNamespace>Senvec.Client</RootNamespace>
+    <AssemblyName>SENVEC.Client</AssemblyName>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Company>Senze</Company>
+    <Description>SENZE ENGINEERING NEW VARIANTS &amp; EXPERIMENTAL CONCEPTS</Description>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <Deterministic>true</Deterministic>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <SptDirectory Condition="'$(SptDirectory)' == ''">S:\SPT</SptDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="0Harmony" HintPath="$(SptDirectory)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="BepInEx" HintPath="$(SptDirectory)\BepInEx\core\BepInEx.dll" Private="false" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="Comfort" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\Comfort.dll" Private="false" />
+    <Reference Include="DissonanceVoip" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\DissonanceVoip.dll" Private="false" />
+    <Reference Include="ItemComponent.Types" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\ItemComponent.Types.dll" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="Sirenix.Serialization" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\Sirenix.Serialization.dll" Private="false" />
+    <Reference Include="UnityEngine.AudioModule" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="Unity.TextMeshPro" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="spt-reflection" HintPath="$(SptDirectory)\BepInEx\plugins\spt\spt-reflection.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(SptDirectory)\EscapeFromTarkov_Data\Managed\UnityEngine.ImageConversionModule.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net471" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\spte_barbedwire.dat" Condition="Exists('Assets\spte_barbedwire.dat')">
+      <LogicalName>Senvec.Client.Assets.spte_barbedwire.dat</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="textures\**\*.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <Target Name="CheckSptDirectory" BeforeTargets="ResolveReferences" Condition="!Exists('$(SptDirectory)\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll')">
+    <Error Text="SptDirectory does not point to a valid SPT installation. Pass /p:SptDirectory=... when building." />
+  </Target>
+</Project>
