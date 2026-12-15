@@ -9,6 +9,7 @@ SENVEC (Senze Engineering New Variants & Experimental Concepts) introduces new (
 SENVEC is also a fictional weapons manufacturer that modifies and improves existing weapon models.
 Future updates will include additional content and introduce a quest series.
 
+# REQUIREMENTS & COMPATIBILITY
 **SPT version:** `~4.1.6`  
 **Dependencies:** [WTT - Content Backport](https://sp-mod.com/mod/2512/wtt-content-backport), [WTT - CommonLib](https://sp-mod.com/mod/2310/wtt-commonlib)  
 **FIKA compatibility:** Unknown  
