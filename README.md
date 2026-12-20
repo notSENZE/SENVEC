@@ -4,17 +4,17 @@ Under The Forge's rules, mods that aren't released there aren't supported.
 This means that if you run into an issue that might be related to one of my mods, you may be denied support or advised to remove the mod.
 If you experience any issues with my mods, please join my [Discord](https://discord.gg/PD5TPQFKpa) for support.
 
-# ABOUT SENVEC
-SENVEC (Senze Engineering New Variants & Experimental Concepts) introduces new (partly fictional) weapons, attachments, gear, magazines, stims, and ammunition to the game.
-SENVEC is also a fictional weapons manufacturer that modifies and improves existing weapon models.
-Future updates will include additional content and introduce a quest series.
-
 # REQUIREMENTS & COMPATIBILITY
 **SPT version:** `~4.1.6`  
 **Dependencies:** [WTT - Content Backport](https://sp-mod.com/mod/2512/wtt-content-backport), [WTT - CommonLib](https://sp-mod.com/mod/2310/wtt-commonlib)  
 **FIKA compatibility:** Unknown  
 **Recommendations:** [Weapon Customizer](https://sp-mod.com/mod/1950/weapon-customizer)  
 **Known incompatibilities:** -  
+
+# ABOUT SENVEC
+SENVEC (Senze Engineering New Variants & Experimental Concepts) introduces new (partly fictional) weapons, attachments, gear, magazines, stims, and ammunition to the game.
+SENVEC is also a fictional weapons manufacturer that modifies and improves existing weapon models.
+Future updates will include additional content and introduce a quest series.
 
 # CONTENT 
 **WEAPONS**
@@ -151,3 +151,13 @@ Future updates will include additional content and introduce a quest series.
 - 200 liter fuel barrel
 - TerraGroup Labs access keycard (hacked)
 - Barbed Wire Kit
+
+# BUG REPORTS
+If you encounter a bug or experience any issues with my mods, please include the following information in your report:
+
+- **Description:** What happened, and what were you doing when the issue occurred?
+- **BepInEx logs**
+- **Server logs**
+- **Screenshots or video recordings**, if available
+
+Please submit your bug reports in the dedicated channel [on my Discord server](https://discord.com/channels/1551226098354753576/1580189764110393364).
