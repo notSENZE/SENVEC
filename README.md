@@ -5,8 +5,8 @@ This means that if you run into an issue that might be related to one of my mods
 If you experience any issues with my mods, please join my [Discord](https://discord.gg/PD5TPQFKpa) for support.
 
 # REQUIREMENTS & COMPATIBILITY
-**SPT version:** `~4.1.6`  
-**Dependencies:** [WTT - Content Backport](https://sp-mod.com/mod/2512/wtt-content-backport), [WTT - CommonLib](https://sp-mod.com/mod/2310/wtt-commonlib)  
+**SPT version:** `~5.0.0`  
+**Dependencies:** [WTT - CommonLib](https://sp-mod.com/mod/2310/wtt-commonlib)  
 **FIKA compatibility:** Unknown  
 **Recommendations:** [Weapon Customizer](https://sp-mod.com/mod/1950/weapon-customizer)  
 **Known incompatibilities:** -  
