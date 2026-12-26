@@ -1,5 +1,6 @@
 using BepInEx.Configuration;
 using UnityEngine;
+using KeyboardShortcut = BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut;
 
 namespace Senvec.Client.BarbedWire;
 

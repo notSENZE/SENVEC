@@ -1,37 +1,72 @@
 using System;
 using BepInEx;
 using BepInEx.Logging;
+using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP;
+using Il2CppInterop.Runtime.Injection;
+using UnityEngine;
 using Senvec.Client.BarbedWire;
 using Senvec.Client.StimTextures;
+using Senvec.Client.Stimulants;
 using Senvec.Client.VitalSurgery;
 
 namespace Senvec.Client;
 
 [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-[BepInDependency("com.wtt.commonlib", "3.0.6")]
-[BepInDependency("com.wtt.contentbackport", "2.0.4")]
-internal sealed class SenvecPlugin : BaseUnityPlugin
+[BepInDependency("com.sptushonka.core", "5.0.0")]
+[BepInDependency("com.wtt.commonlib", "4.0.0")]
+[BepInProcess("EscapeFromTarkov.exe")]
+public sealed class SenvecPlugin : BasePlugin
 {
     internal const string PluginGuid = "com.senze.senvec";
     internal const string PluginName = "SENVEC Client";
     internal const string PluginVersion = "1.0.0";
 
-    internal static ManualLogSource Log { get; private set; }
+    internal static ManualLogSource Logger { get; private set; }
+    private SenvecBehaviour _behaviour;
+
+    public override void Load()
+    {
+        Logger = Log;
+        ClassInjector.RegisterTypeInIl2Cpp<PlacedBarbedWire>();
+        ClassInjector.RegisterTypeInIl2Cpp<DeployableBarbedWireDamage>();
+        _behaviour = AddComponent<SenvecBehaviour>();
+        _behaviour.Initialize(Config, GetType().Assembly.Location);
+        Logger.LogInfo($"{PluginName} {PluginVersion} loaded.");
+    }
+
+    public override bool Unload()
+    {
+        if (_behaviour != null)
+        {
+            _behaviour.Shutdown();
+            UnityEngine.Object.Destroy(_behaviour);
+        }
+        return true;
+    }
+}
+
+public sealed class SenvecBehaviour : MonoBehaviour
+{
+    public SenvecBehaviour(IntPtr pointer) : base(pointer) { }
+
     internal static DeployableBarbedWireConfig BarbedWireSettings { get; private set; }
 
     private const string LegacyBarbedWireModule = "SPTEssentials.Client.BarbedWire.DeployableBarbedWireModule";
     private DeployableBarbedWireModule _barbedWire;
     private bool _legacyConflictReported;
+    private StimHandTexturePatch _stimTexturePatch;
 
-    private void Awake()
+    internal void Initialize(ConfigFile config, string pluginPath)
     {
-        Log = Logger;
         VitalSurgeryInstaller.Install();
+        RedlineHealthBuffer.Install();
 
-        var textures = StimTextureRegistry.Load(Info.Location);
+        var textures = StimTextureRegistry.Load(pluginPath);
         if (textures > 0)
         {
-            new StimHandTexturePatch().Enable();
+            _stimTexturePatch = new StimHandTexturePatch();
+            _stimTexturePatch.Enable();
         }
 
         if (LegacyEssentialsContainsBarbedWire())
@@ -40,7 +75,7 @@ internal sealed class SenvecPlugin : BaseUnityPlugin
         }
         else
         {
-            BarbedWireSettings = new DeployableBarbedWireConfig(Config);
+            BarbedWireSettings = new DeployableBarbedWireConfig(config);
             _barbedWire = new DeployableBarbedWireModule();
             try
             {
@@ -48,17 +83,18 @@ internal sealed class SenvecPlugin : BaseUnityPlugin
             }
             catch (Exception exception)
             {
-                Log.LogError($"Barbed wire initialization failed: {exception}");
+                SenvecPlugin.Logger.LogError($"Barbed wire initialization failed: {exception}");
                 _barbedWire.Shutdown();
                 _barbedWire = null;
             }
         }
 
-        Log.LogInfo($"{PluginName} {PluginVersion} loaded.");
+
     }
 
     private void Update()
     {
+        RedlineHealthBuffer.Update(UnityEngine.Time.deltaTime);
         if (_barbedWire != null && LegacyEssentialsContainsBarbedWire())
         {
             _barbedWire.Shutdown();
@@ -95,14 +131,20 @@ internal sealed class SenvecPlugin : BaseUnityPlugin
         }
 
         _legacyConflictReported = true;
-        Log.LogError("SPT Essentials still contains Deployable Barbed Wire; SENVEC barbed wire client feature has been disabled.");
+        SenvecPlugin.Logger.LogError("SPT Essentials still contains Deployable Barbed Wire; SENVEC barbed wire client feature has been disabled.");
     }
 
-    private void OnDestroy()
+    private void OnDestroy() => Shutdown();
+
+    internal void Shutdown()
     {
         _barbedWire?.Shutdown();
         _barbedWire = null;
         BarbedWireSettings = null;
+        _stimTexturePatch?.Disable();
+        _stimTexturePatch = null;
+        VitalSurgeryInstaller.Uninstall();
+        RedlineHealthBuffer.Uninstall();
         StimTextureRegistry.Release();
     }
 }

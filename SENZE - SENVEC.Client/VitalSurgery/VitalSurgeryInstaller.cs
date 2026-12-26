@@ -1,28 +1,35 @@
 using System;
+using SPTushonka.Reflection.Patching;
 
 namespace Senvec.Client.VitalSurgery;
 
 internal static class VitalSurgeryInstaller
 {
+    private static ModulePatch[] _patches;
+
     internal static void Install()
     {
-        BoneTreatmentGate.SetRestorePatchAvailable(false);
-
+        _patches = new ModulePatch[] { new BoneRestorePatch(), new BoneEffectContextPatch(), new BoneBodyPartPatch() };
         try
         {
-            new BoneRestorePatch().Enable();
-            if (!BoneTreatmentGate.RestorePatchAvailable)
-            {
-                return;
-            }
-
-            new BoneEffectContextPatch().Enable();
-            new BoneBodyPartPatch().Enable();
+            foreach (var patch in _patches)
+                patch.Enable();
+            BoneTreatmentGate.SetRestorePatchAvailable(true);
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            BoneTreatmentGate.SetRestorePatchAvailable(false);
-            SenvecPlugin.Log.LogError($"B.O.N.E. vital surgery was disabled: {ex}");
+            Uninstall();
+            SenvecPlugin.Logger.LogError($"B.O.N.E. vital surgery was disabled: {exception}");
         }
+    }
+
+    internal static void Uninstall()
+    {
+        BoneTreatmentGate.SetRestorePatchAvailable(false);
+        if (_patches == null)
+            return;
+        foreach (var patch in _patches)
+            patch.Disable();
+        _patches = null;
     }
 }

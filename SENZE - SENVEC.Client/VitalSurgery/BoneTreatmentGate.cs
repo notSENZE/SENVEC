@@ -1,5 +1,5 @@
 using System;
-using System.Reflection;
+
 using EFT.HealthSystem;
 using EFT.InventoryLogic;
 
@@ -11,10 +11,6 @@ internal static class BoneTreatmentGate
 
     [ThreadStatic]
     private static ActiveTreatment _treatment;
-
-    private static FieldInfo _itemField;
-    private static FieldInfo _controllerField;
-    private static FieldInfo _bodyPartField;
 
     internal static bool RestorePatchAvailable { get; private set; }
 
@@ -56,11 +52,11 @@ internal static class BoneTreatmentGate
         return false;
     }
 
-    internal static bool AllowRestore(ActiveHealthController controller, EBodyPart bodyPart)
+    internal static bool TryConsume(ActiveHealthController controller, EBodyPart bodyPart)
     {
         if (bodyPart != EBodyPart.Head && bodyPart != EBodyPart.Chest)
         {
-            return true;
+            return false;
         }
 
         var active = _treatment;
@@ -69,7 +65,7 @@ internal static class BoneTreatmentGate
             || !controller.IsAlive
             || active == null
             || active.Used
-            || !ReferenceEquals(active.Controller, controller)
+            || active.Controller.Pointer != controller.Pointer
             || active.BodyPart != bodyPart
             || !controller.IsBodyPartDestroyed(bodyPart))
         {
@@ -80,29 +76,20 @@ internal static class BoneTreatmentGate
         return true;
     }
 
-    internal static bool BindMedEffect(Type medEffectType)
-    {
-        _itemField = FindField(medEffectType, "_medItem", "Item_0");
-        _controllerField = FindField(medEffectType, "_healthController", "ActiveHealthController_0");
-        _bodyPartField = FindField(medEffectType, "_bodyPart", "EbodyPart_0");
-        return _itemField != null && _controllerField != null && _bodyPartField != null;
-    }
-
-    internal static ActiveTreatment Begin(object medEffect)
+    internal static ActiveTreatment Begin(ActiveHealthController.MedEffect effect)
     {
         var previous = _treatment;
         _treatment = null;
 
-        if (medEffect != null
-            && _itemField.GetValue(medEffect) is Item item
-            && IsBone(item)
-            && _controllerField.GetValue(medEffect) is ActiveHealthController controller
-            && _bodyPartField.GetValue(medEffect) is EBodyPart bodyPart
-            && (bodyPart == EBodyPart.Head || bodyPart == EBodyPart.Chest)
-            && controller.IsAlive
-            && controller.IsBodyPartDestroyed(bodyPart))
+        var controller = effect?.HealthController;
+        if (controller != null && controller.IsAlive && IsBone(effect.MedItem))
         {
-            _treatment = new ActiveTreatment(controller, bodyPart);
+            var bodyPart = effect.BodyPart;
+            if ((bodyPart == EBodyPart.Head || bodyPart == EBodyPart.Chest)
+                && controller.IsBodyPartDestroyed(bodyPart))
+            {
+                _treatment = new ActiveTreatment(controller, bodyPart);
+            }
         }
 
         return previous;
@@ -111,25 +98,6 @@ internal static class BoneTreatmentGate
     internal static void End(ActiveTreatment previous)
     {
         _treatment = previous;
-    }
-
-    private static FieldInfo FindField(Type type, params string[] names)
-    {
-        for (var current = type; current != null; current = current.BaseType)
-        {
-            foreach (var name in names)
-            {
-                var field = current.GetField(
-                    name,
-                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-                if (field != null)
-                {
-                    return field;
-                }
-            }
-        }
-
-        return null;
     }
 
     internal sealed class ActiveTreatment

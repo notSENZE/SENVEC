@@ -63,13 +63,13 @@ internal static class StimTextureRegistry
                 }
 
                 skipped++;
-                SenvecPlugin.Log.LogWarning($"Stim hand texture '{Path.GetFileName(file)}' was skipped: {ex.Message}");
+                SenvecPlugin.Logger.LogWarning($"Stim hand texture '{Path.GetFileName(file)}' was skipped: {ex.Message}");
             }
         }
 
         if (skipped > 0)
         {
-            SenvecPlugin.Log.LogWarning($"Skipped {skipped} invalid stim hand texture file(s).");
+            SenvecPlugin.Logger.LogWarning($"Skipped {skipped} invalid stim hand texture file(s).");
         }
 
         return Textures.Count;

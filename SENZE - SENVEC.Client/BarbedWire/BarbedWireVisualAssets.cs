@@ -158,7 +158,7 @@ internal sealed class BarbedWireVisualAssets : IDisposable
             mipMapBias = -0.6f
         };
 
-        if (!texture.LoadImage(ReadBytes(archive, name), false))
+        if (!ImageConversion.LoadImage(texture, ReadBytes(archive, name), false))
         {
             UnityEngine.Object.Destroy(texture);
             throw new InvalidDataException($"The embedded texture '{name}' could not be decoded.");
@@ -341,10 +341,10 @@ internal sealed class BarbedWireVisualAssets : IDisposable
             name = "Deployable Barbed Wire Mesh",
             indexFormat = vertices.Count > ushort.MaxValue ? IndexFormat.UInt32 : IndexFormat.UInt16
         };
-        mesh.SetVertices(vertices);
-        mesh.SetNormals(normals);
-        mesh.SetUVs(0, uvs);
-        mesh.SetTriangles(triangles, 0);
+        mesh.vertices = vertices.ToArray();
+        mesh.normals = normals.ToArray();
+        mesh.uv = uvs.ToArray();
+        mesh.triangles = triangles.ToArray();
         mesh.RecalculateBounds();
         mesh.RecalculateTangents();
         return mesh;

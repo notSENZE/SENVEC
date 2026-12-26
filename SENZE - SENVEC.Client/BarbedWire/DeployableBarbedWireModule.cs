@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Comfort.Common;
 using EFT;
@@ -11,6 +12,7 @@ using EFT.InventoryLogic;
 using EFT.InventoryLogic.Operations;
 using EFT.UI.Screens;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 
 namespace Senvec.Client.BarbedWire;
@@ -46,6 +48,7 @@ internal sealed class DeployableBarbedWireModule
     private float _rotation;
     private float _pickupProgress;
     private PlacedBarbedWire _pickupTarget;
+    private Il2CppStructArray<RaycastHit> _pickupHits;
     private GUIStyle _labelStyle;
     private PlayerCameraController _playerCameraController;
     private PendingPlacement _pendingPlacement;
@@ -54,17 +57,18 @@ internal sealed class DeployableBarbedWireModule
     internal void Enable()
     {
         _activeModule = this;
-        _harmony.CreateClassProcessor(typeof(InputDispatchPatch)).Patch();
+        _harmony.CreateClassProcessor(typeof(PlacementInputPatch)).Patch();
+        _harmony.CreateClassProcessor(typeof(KitQuickUsePatch)).Patch();
         try
         {
             _visualAssets = BarbedWireVisualAssets.Load();
             _wireMesh = _visualAssets.Mesh;
             _placedMaterial = _visualAssets.Material;
-            SenvecPlugin.Log.LogDebug("Licensed PBR visual asset loaded.");
+            SenvecPlugin.Logger.LogDebug("Licensed PBR visual asset loaded.");
         }
         catch (Exception exception)
         {
-            SenvecPlugin.Log.LogError($"PBR visual asset could not be loaded. Using the fallback mesh. {exception}");
+            SenvecPlugin.Logger.LogError($"PBR visual asset could not be loaded. Using the fallback mesh. {exception}");
             _wireMesh = BarbedWireMeshFactory.Create();
             _placedMaterial = CreateOpaqueMaterial(new Color(0.55f, 0.57f, 0.6f, 1f));
         }
@@ -74,7 +78,7 @@ internal sealed class DeployableBarbedWireModule
 
     internal void Update()
     {
-        if (!SenvecPlugin.BarbedWireSettings.Enabled.Value || !TryGetRaidPlayer(out var player))
+        if (!SenvecBehaviour.BarbedWireSettings.Enabled.Value || !TryGetRaidPlayer(out var player))
         {
             LeavePlacementMode();
             ResetPickup();
@@ -98,7 +102,7 @@ internal sealed class DeployableBarbedWireModule
             return;
         }
 
-        if (SenvecPlugin.BarbedWireSettings.PlacementShortcut.Value.IsDown())
+        if (SenvecBehaviour.BarbedWireSettings.PlacementShortcut.Value.IsDown())
         {
             EnterPlacementMode(player);
             return;
@@ -125,7 +129,7 @@ internal sealed class DeployableBarbedWireModule
         var area = new Rect(Screen.width * 0.5f - 300f, Screen.height * 0.72f, 600f, 70f);
         if (_placementMode)
         {
-            var shortcut = SenvecPlugin.BarbedWireSettings.PlacementShortcut.Value.MainKey;
+            var shortcut = SenvecBehaviour.BarbedWireSettings.PlacementShortcut.Value.MainKey;
             GUI.Label(area, $"Mouse wheel: rotate   {shortcut}: deploy   Esc: cancel", _labelStyle);
             return;
         }
@@ -214,7 +218,7 @@ internal sealed class DeployableBarbedWireModule
         }
 
         UpdatePreviewColor(_validPlacement);
-        if (!SenvecPlugin.BarbedWireSettings.PlacementShortcut.Value.IsDown())
+        if (!SenvecBehaviour.BarbedWireSettings.PlacementShortcut.Value.IsDown())
         {
             return;
         }
@@ -273,7 +277,7 @@ internal sealed class DeployableBarbedWireModule
                 BarbedWireMeshFactory.Depth * 0.5f - PlacementSideInset),
             rotation,
             Physics.DefaultRaycastLayers,
-            QueryTriggerInteraction.Ignore);
+            QueryTriggerInteraction.Ignore).ToArray();
 
         foreach (var collider in colliders)
         {
@@ -303,7 +307,7 @@ internal sealed class DeployableBarbedWireModule
         var removeResult = ItemManipulator.Remove(kit, controller, true);
         if (removeResult.Failed)
         {
-            SenvecPlugin.Log.LogError($"Kit removal failed: {removeResult.Error}");
+            SenvecPlugin.Logger.LogError($"Kit removal failed: {removeResult.Error}");
             Notify("The Barbed Wire Kit could not be used. Please check the log.");
             return;
         }
@@ -328,7 +332,7 @@ internal sealed class DeployableBarbedWireModule
         catch (Exception exception)
         {
             _inventoryOperationPending = false;
-            SenvecPlugin.Log.LogError($"Kit transaction could not start: {exception}");
+            SenvecPlugin.Logger.LogError($"Kit transaction could not start: {exception}");
             Notify("The Barbed Wire Kit could not be used. Please check the log.");
         }
     }
@@ -352,7 +356,9 @@ internal sealed class DeployableBarbedWireModule
 
             var marker = root.AddComponent<PlacedBarbedWire>();
             var damage = root.AddComponent<DeployableBarbedWireDamage>();
-            damage._soundBank = FindNativeBarbedWireSoundBank();
+            var wire = root.AddComponent<EFT.Interactive.BarbedWire>();
+            wire._soundBank = FindNativeBarbedWireSoundBank();
+            damage.Initialize(wire, collider);
             root.SetActive(true);
             return marker;
         }
@@ -372,7 +378,7 @@ internal sealed class DeployableBarbedWireModule
             return;
         }
 
-        if (!ReferenceEquals(_pickupTarget, target))
+        if (_pickupTarget == null || _pickupTarget.Pointer != target.Pointer)
         {
             _pickupTarget = target;
             _pickupProgress = 0f;
@@ -419,7 +425,7 @@ internal sealed class DeployableBarbedWireModule
             var addResult = ItemManipulator.Add(kit, address, controller, false);
             if (addResult.Failed)
             {
-                SenvecPlugin.Log.LogError($"Kit pickup failed: {addResult.Error}");
+                SenvecPlugin.Logger.LogError($"Kit pickup failed: {addResult.Error}");
                 Notify("The Barbed Wire Kit could not be recovered. The wire was left in place.");
                 return;
             }
@@ -436,7 +442,7 @@ internal sealed class DeployableBarbedWireModule
         }
         catch (Exception exception)
         {
-            SenvecPlugin.Log.LogError($"Pickup interrupted: {exception}");
+            SenvecPlugin.Logger.LogError($"Pickup interrupted: {exception}");
             Notify("The Barbed Wire Kit could not be recovered. The wire was left in place.");
         }
         finally
@@ -629,35 +635,47 @@ internal sealed class DeployableBarbedWireModule
 
     private bool TryFindPickupTarget(Player player, Camera camera, out PlacedBarbedWire target)
     {
-        var hits = Physics.SphereCastAll(
-            camera.transform.position,
-            PickupSphereRadius,
-            camera.transform.forward,
-            PickupDistance,
-            Physics.DefaultRaycastLayers,
-            QueryTriggerInteraction.Collide);
-
-        Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
-        foreach (var hit in hits)
+        _pickupHits ??= new Il2CppStructArray<RaycastHit>(32);
+        var origin = camera.transform.position;
+        var direction = camera.transform.forward;
+        int count;
+        while (true)
         {
-            if (hit.collider == null || hit.collider.transform.IsChildOf(player.Transform.Original))
-            {
-                continue;
-            }
-
-            var candidate = hit.collider.GetComponentInParent<PlacedBarbedWire>();
-            if (candidate != null && _placedWires.Contains(candidate))
-            {
-                target = candidate;
-                return true;
-            }
-
-            if (!hit.collider.isTrigger)
-            {
+            count = Physics.SphereCastNonAlloc(origin, PickupSphereRadius, direction, _pickupHits,
+                PickupDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+            if (count < _pickupHits.Length)
                 break;
+            _pickupHits = new Il2CppStructArray<RaycastHit>(_pickupHits.Length * 2);
+        }
+
+        target = null;
+        var nearestWire = float.PositiveInfinity;
+        var nearestBlocker = float.PositiveInfinity;
+        var playerTransform = player.Transform.Original;
+        for (int i = 0; i < count; i++)
+        {
+            var hit = _pickupHits[i];
+            var collider = hit.collider;
+            if (collider == null || collider.transform.IsChildOf(playerTransform))
+                continue;
+
+            var candidate = collider.GetComponentInParent<PlacedBarbedWire>();
+            if (candidate != null && _placedWires.Exists(wire => wire != null && wire.Pointer == candidate.Pointer))
+            {
+                if (hit.distance < nearestWire)
+                {
+                    nearestWire = hit.distance;
+                    target = candidate;
+                }
+            }
+            else if (!collider.isTrigger && hit.distance < nearestBlocker)
+            {
+                nearestBlocker = hit.distance;
             }
         }
 
+        if (target != null && nearestWire < nearestBlocker)
+            return true;
         target = null;
         return false;
     }
@@ -665,7 +683,7 @@ internal sealed class DeployableBarbedWireModule
     private static SoundBank FindNativeBarbedWireSoundBank()
     {
         return UnityEngine.Object.FindObjectsOfType<EFT.Interactive.BarbedWire>()
-            .FirstOrDefault(wire => wire is not DeployableBarbedWireDamage && wire._soundBank != null)
+            .FirstOrDefault(wire => wire.GetComponent<PlacedBarbedWire>() == null && wire._soundBank != null)
             ?._soundBank;
     }
 
@@ -673,7 +691,7 @@ internal sealed class DeployableBarbedWireModule
     {
         if (!string.IsNullOrEmpty(_pendingPlacementError))
         {
-            SenvecPlugin.Log.LogError($"Kit transaction failed: {_pendingPlacementError}");
+            SenvecPlugin.Logger.LogError($"Kit transaction failed: {_pendingPlacementError}");
             _pendingPlacementError = null;
             Notify("The Barbed Wire Kit could not be used. Please check the log.");
         }
@@ -686,8 +704,8 @@ internal sealed class DeployableBarbedWireModule
 
         _pendingPlacement = null;
         if (!Singleton<GameWorld>.Instantiated
-            || !ReferenceEquals(Singleton<GameWorld>.Instance, placement.World)
-            || !ReferenceEquals(currentPlayer, placement.Player))
+            || Singleton<GameWorld>.Instance.Pointer != placement.World.Pointer
+            || currentPlayer.Pointer != placement.Player.Pointer)
         {
             return;
         }
@@ -696,12 +714,12 @@ internal sealed class DeployableBarbedWireModule
         {
             var wire = CreatePlacedWire(placement.Position, placement.Rotation);
             _placedWires.Add(wire);
-            SenvecPlugin.Log.LogDebug("Wire created with an active damage trigger.");
+            SenvecPlugin.Logger.LogDebug("Wire created with an active damage trigger.");
             Notify("Barbed wire deployed.");
         }
         catch (Exception exception)
         {
-            SenvecPlugin.Log.LogError($"Wire creation failed: {exception}");
+            SenvecPlugin.Logger.LogError($"Wire creation failed: {exception}");
             Notify("The wire could not be created after the kit was used. Please check the log.");
         }
     }
@@ -718,14 +736,14 @@ internal sealed class DeployableBarbedWireModule
     private Camera GetPlayerCamera(Player player)
     {
         if (_playerCameraController != null
-            && ReferenceEquals(_playerCameraController.Player, player)
+            && _playerCameraController.Player?.Pointer == player.Pointer
             && _playerCameraController.Camera != null)
         {
             return _playerCameraController.Camera;
         }
 
         _playerCameraController = UnityEngine.Object.FindObjectsOfType<PlayerCameraController>()
-            .FirstOrDefault(controller => ReferenceEquals(controller.Player, player) && controller.Camera != null);
+            .FirstOrDefault(controller => controller.Player?.Pointer == player.Pointer && controller.Camera != null);
         return _playerCameraController?.Camera;
     }
 
@@ -736,7 +754,7 @@ internal sealed class DeployableBarbedWireModule
             Vector3.down,
             4f,
             Physics.DefaultRaycastLayers,
-            QueryTriggerInteraction.Ignore);
+            QueryTriggerInteraction.Ignore).ToArray();
 
         Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
         foreach (var hit in hits)
@@ -754,21 +772,56 @@ internal sealed class DeployableBarbedWireModule
         return false;
     }
 
-    [HarmonyPatch(typeof(InputManager), nameof(InputManager.DispatchInput))]
-    private static class InputDispatchPatch
+    [HarmonyPatch(typeof(InputNodeAbstract), nameof(InputNodeAbstract.TranslateInput))]
+    private static class PlacementInputPatch
     {
-        private static void Prefix(List<ECommand> commandsList)
+        private static void Prefix(InputNodeAbstract __instance, Il2CppSystem.Collections.Generic.List<ECommand> commands)
         {
-            if (_activeModule?._placementMode != true || commandsList == null)
+            if (_activeModule?._placementMode != true || commands == null || __instance.TryCast<InputTree>() == null)
             {
                 return;
             }
 
-            commandsList.RemoveAll(command =>
-                command == ECommand.Escape
-                || command == ECommand.ScrollNext
-                || command == ECommand.ScrollPrevious
-                || command == ECommand.DecreaseWalkSpeed);
+            for (int i = commands.Count - 1; i >= 0; i--)
+            {
+                var command = commands[i];
+                if (command == ECommand.Escape
+                    || command == ECommand.ScrollNext
+                    || command == ECommand.ScrollPrevious
+                    || command == ECommand.DecreaseWalkSpeed)
+                {
+                    commands.RemoveAt(i);
+                }
+            }
+        }
+    }
+
+    [HarmonyPatch]
+    private static class KitQuickUsePatch
+    {
+        private static IEnumerable<MethodBase> TargetMethods()
+        {
+            Type[] arguments = { typeof(Item), typeof(Callback<IQuickUseItem>), typeof(bool) };
+            foreach (var playerType in new[] { typeof(Player), typeof(LocalPlayer), typeof(ClientPlayer) })
+            {
+                yield return AccessTools.DeclaredMethod(playerType, nameof(Player.Proceed), arguments);
+            }
+        }
+
+        private static bool Prefix(Item __0, Callback<IQuickUseItem> __1)
+        {
+            if (__0 == null || !string.Equals(__0.TemplateId, KitTemplateId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            var settings = SenvecBehaviour.BarbedWireSettings;
+            var message = settings.Enabled.Value
+                ? $"Use {settings.PlacementShortcut.Value} to deploy the Barbed Wire Kit."
+                : "Barbed wire deployment is disabled.";
+            __1?.Invoke(new Result<IQuickUseItem>(null, message));
+            Notify(message);
+            return false;
         }
     }
 

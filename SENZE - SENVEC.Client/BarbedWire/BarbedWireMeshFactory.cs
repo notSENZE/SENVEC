@@ -28,16 +28,16 @@ internal static class BarbedWireMeshFactory
         AddLongitudinalWire(Mathf.PI * 4f / 3f, vertices, normals, triangles);
 
         var mesh = new Mesh { name = "Deployable Barbed Wire Fallback Mesh" };
-        mesh.SetVertices(vertices);
-        mesh.SetNormals(normals);
-        mesh.SetTriangles(triangles, 0);
+        mesh.vertices = vertices.ToArray();
+        mesh.normals = normals.ToArray();
+        mesh.triangles = triangles.ToArray();
         var colors = new List<Color>(vertices.Count);
         for (var index = 0; index < vertices.Count; index++)
         {
             colors.Add(Color.white);
         }
 
-        mesh.SetColors(colors);
+        mesh.colors = colors.ToArray();
         mesh.RecalculateBounds();
         return mesh;
     }

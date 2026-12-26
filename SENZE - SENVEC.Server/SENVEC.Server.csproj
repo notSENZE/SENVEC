@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <SptRuntimeDirectory Condition="'$(SptRuntimeDirectory)' == ''">S:\SPT\SPT_Runtime</SptRuntimeDirectory>
+    <SptRuntimeDirectory Condition="'$(SptRuntimeDirectory)' == ''">S:\SPT-5\SPT_Runtime</SptRuntimeDirectory>
   </PropertyGroup>
 
   <ItemGroup>

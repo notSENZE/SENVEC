@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace Senvec.Client.StimTextures;
@@ -47,7 +47,7 @@ internal sealed class StimHandTexturePatch : ModulePatch
             }
 
             _reportedError = true;
-            SenvecPlugin.Log.LogError($"Stim hand texture replacement failed and further errors are muted: {ex}");
+            SenvecPlugin.Logger.LogError($"Stim hand texture replacement failed and further errors are muted: {ex}");
         }
     }
 
