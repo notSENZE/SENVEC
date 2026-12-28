@@ -13,8 +13,8 @@ using Senvec.Client.VitalSurgery;
 namespace Senvec.Client;
 
 [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-[BepInDependency("com.sptushonka.core", "5.0.0")]
-[BepInDependency("com.wtt.commonlib", "4.0.0")]
+[BepInDependency("com.sptushonka.core", "~5")]
+[BepInDependency("com.wtt.commonlib", ">=4.0.0 <5.0.0")]
 [BepInProcess("EscapeFromTarkov.exe")]
 public sealed class SenvecPlugin : BasePlugin
 {
@@ -56,6 +56,7 @@ public sealed class SenvecBehaviour : MonoBehaviour
     private DeployableBarbedWireModule _barbedWire;
     private bool _legacyConflictReported;
     private StimHandTexturePatch _stimTexturePatch;
+    private StimHandTextureCleanupPatch _stimTextureCleanupPatch;
 
     internal void Initialize(ConfigFile config, string pluginPath)
     {
@@ -67,6 +68,8 @@ public sealed class SenvecBehaviour : MonoBehaviour
         {
             _stimTexturePatch = new StimHandTexturePatch();
             _stimTexturePatch.Enable();
+            _stimTextureCleanupPatch = new StimHandTextureCleanupPatch();
+            _stimTextureCleanupPatch.Enable();
         }
 
         if (LegacyEssentialsContainsBarbedWire())
@@ -143,6 +146,9 @@ public sealed class SenvecBehaviour : MonoBehaviour
         BarbedWireSettings = null;
         _stimTexturePatch?.Disable();
         _stimTexturePatch = null;
+        _stimTextureCleanupPatch?.Disable();
+        _stimTextureCleanupPatch = null;
+        StimHandTexturePatch.ReleaseAll();
         VitalSurgeryInstaller.Uninstall();
         RedlineHealthBuffer.Uninstall();
         StimTextureRegistry.Release();

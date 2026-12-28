@@ -11,7 +11,7 @@ public sealed record ModMetadata : IModMetadata
     public string Author { get; init; } = "Senze";
     public List<string>? Contributors { get; init; }
     public SemVersion Version { get; init; } = new(SenvecInfo.Version);
-    public SemRange SptVersion { get; init; } = new(">=5.0.0 <5.1.0");
+    public SemRange SptVersion { get; init; } = new("~5");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemRange>? ModDependencies { get; init; } = new()

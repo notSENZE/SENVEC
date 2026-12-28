@@ -13,6 +13,7 @@ using EFT.InventoryLogic.Operations;
 using EFT.UI.Screens;
 using HarmonyLib;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 
 namespace Senvec.Client.BarbedWire;
@@ -414,7 +415,7 @@ internal sealed class DeployableBarbedWireModule
             var controller = player.InventoryController;
             var kit = Singleton<ItemFactory>.Instance.CreateItem(controller.NextId.ToString(), KitTemplateId, null);
             kit.SpawnedInSession = false;
-            await ChangeItemsOperation.LoadBundles(kit);
+            await ChangeItemsOperation.LoadBundles(kit).AsManaged();
 
             if (!TryFindInventoryAddress(player, kit, out var address))
             {

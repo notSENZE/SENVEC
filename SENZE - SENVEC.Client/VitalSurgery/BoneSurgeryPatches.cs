@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using System.Diagnostics.CodeAnalysis;
 using EFT.HealthSystem;
 using EFT.Ballistics;
 using EFT;
@@ -37,6 +38,8 @@ internal sealed class BoneRestorePatch : ModulePatch
     }
 }
 
+[SuppressMessage("SptIl2CppDoctor", "SPTIL009",
+    Justification = "The shared postfix accepts Il2CppSystem.Object and returns unless TryCast<ActiveHealthController>() succeeds.")]
 internal sealed class BoneBodyPartPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod() =>
@@ -45,11 +48,16 @@ internal sealed class BoneBodyPartPatch : ModulePatch
             new[] { typeof(Item), typeof(EBodyPart), typeof(Il2CppSystem.Nullable<EBodyPart>).MakeByRefType() });
 
     [PatchPostfix]
-    private static void SelectVitalPart(BaseHealthController<ActiveHealthController.Effect> __instance,
+    private static void SelectVitalPart(Il2CppSystem.Object __instance,
         Item item, ref Il2CppSystem.Nullable<EBodyPart> damagedBodyPart, ref bool __result)
     {
-        if (BoneTreatmentGate.IsBone(item)
-            && BoneTreatmentGate.ChooseDestroyedVitalPart(__instance.TryCast<ActiveHealthController>(), out var bodyPart))
+        var controller = __instance.TryCast<ActiveHealthController>();
+        if (controller == null || !BoneTreatmentGate.IsBone(item))
+        {
+            return;
+        }
+
+        if (BoneTreatmentGate.ChooseDestroyedVitalPart(controller, out var bodyPart))
         {
             damagedBodyPart = new Il2CppSystem.Nullable<EBodyPart>(bodyPart);
             __result = true;

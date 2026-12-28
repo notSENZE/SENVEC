@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using EFT;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
@@ -11,8 +10,8 @@ namespace Senvec.Client.StimTextures;
 
 internal sealed class StimHandTexturePatch : ModulePatch
 {
-    private static readonly ConditionalWeakTable<Player.MedsController, HandTextureState> States =
-        new ConditionalWeakTable<Player.MedsController, HandTextureState>();
+    private static readonly Dictionary<IntPtr, HandTextureState> States =
+        new Dictionary<IntPtr, HandTextureState>();
 
     private static bool _reportedError;
 
@@ -29,12 +28,23 @@ internal sealed class StimHandTexturePatch : ModulePatch
     {
         try
         {
-            var state = States.GetValue(__instance, _ => new HandTextureState());
+            if (__instance == null)
+            {
+                return;
+            }
+
+            var pointer = __instance.Pointer;
             var item = __instance?.GetItem();
             if (item == null || !StimTextureRegistry.TryGet(item.TemplateId, out var texture))
             {
-                state.Restore();
+                ReleaseState(pointer);
                 return;
+            }
+
+            if (!States.TryGetValue(pointer, out var state))
+            {
+                state = new HandTextureState();
+                States.Add(pointer, state);
             }
 
             state.Set(__instance.ControllerGameObject, item.TemplateId, texture);
@@ -49,6 +59,25 @@ internal sealed class StimHandTexturePatch : ModulePatch
             _reportedError = true;
             SenvecPlugin.Logger.LogError($"Stim hand texture replacement failed and further errors are muted: {ex}");
         }
+    }
+
+    internal static void ReleaseState(IntPtr pointer)
+    {
+        if (States.Remove(pointer, out var state))
+        {
+            state.Restore();
+        }
+    }
+
+    internal static void ReleaseAll()
+    {
+        foreach (var state in States.Values)
+        {
+            state.Restore();
+        }
+
+        States.Clear();
+        _reportedError = false;
     }
 
     private sealed class HandTextureState
@@ -147,5 +176,19 @@ internal sealed class StimHandTexturePatch : ModulePatch
                 _original.Remove(material);
             }
         }
+    }
+}
+
+internal sealed class StimHandTextureCleanupPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.DeclaredMethod(typeof(Player.MedsController), nameof(Player.MedsController.Destroy));
+    }
+
+    [PatchPrefix]
+    private static void ReleaseTexture(Player.MedsController __instance)
+    {
+        StimHandTexturePatch.ReleaseState(__instance.Pointer);
     }
 }

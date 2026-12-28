@@ -2,7 +2,7 @@
   "releases": [
     {
       "version": "1.0.0",
-      "sptVersion": ">=5.0.0 <5.1.0",
+      "sptVersion": "~5",
       "downloadUrl": "https://github.com/notSENZE/SENVEC/releases/latest"
     }
   ]
